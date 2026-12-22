@@ -234,7 +234,7 @@ B.E. Artificial Intelligence & Data Science
 
 <div align="center">
 
-<img width="95%" src="https://raw.githubusercontent.com/manikantamyadarapu/manikantamyadarapu/output/activity.svg" alt="GitHub contribution activity" />
+<img width="95%" src="https://raw.githubusercontent.com/manikantamyadarapu/manikantamyadarapu/output/activity.svg](https://github.com/manikantamyadarapu?tab=achievements)" alt="GitHub contribution activity" />
 
 </div>
 
