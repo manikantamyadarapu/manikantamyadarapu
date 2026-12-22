@@ -1,5 +1,5 @@
 
-name: Generate Contribution Snake
+name: Generate GitHub Profile Assets
 
 on:
   schedule:
@@ -20,11 +20,93 @@ jobs:
           github_user_name: manikantamyadarapu
           outputs: |
             dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#8B9DC3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish Snake Animation
+      - name: Generate Contribution Activity Graph
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+
+          gh api graphql \
+            -f query='query($login: String!) {
+              user(login: $login) {
+                contributionsCollection {
+                  contributionCalendar {
+                    totalContributions
+                    weeks {
+                      contributionDays {
+                        date
+                        contributionCount
+                      }
+                    }
+                  }
+                }
+              }
+            }' \
+            -F login=manikantamyadarapu \
+            > /tmp/contributions.json
+
+          python3 <<'PY'
+          import json
+
+          with open('/tmp/contributions.json') as f:
+              data = json.load(f)
+
+          calendar = data['data']['user']['contributionsCollection']['contributionCalendar']
+
+          all_days = [
+              day
+              for week in calendar['weeks']
+              for day in week['contributionDays']
+          ]
+
+          all_days.sort(key=lambda day: day['date'])
+          days = all_days[-30:]
+          counts = [day['contributionCount'] for day in days]
+
+          maximum = max(max(counts, default=0), 1)
+          total = calendar['totalContributions']
+          recent = sum(counts)
+
+          svg = [
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 260">',
+              '<rect width="720" height="260" rx="12" fill="#161B22"/>',
+              '<g font-family="Arial, sans-serif">',
+              '<text x="25" y="33" font-size="16" fill="#E2E8F0">GitHub Contribution Activity</text>',
+              f'<text x="25" y="60" font-size="13" fill="#8B9DC3">{total} contributions in calendar · {recent} in last 30 days</text>'
+          ]
+
+          for y in [90, 130, 170, 210]:
+              svg.append(
+                  f'<line x1="25" y1="{y}" x2="695" y2="{y}" stroke="#30363D" stroke-dasharray="4 4"/>'
+              )
+
+          step = 670 / max(len(days), 1)
+
+          for i, day in enumerate(days):
+              height = day['contributionCount'] / maximum * 120
+              x = 25 + i * step
+              y = 210 - height
+
+              svg.append(
+                  f'<rect x="{x:.2f}" y="{y:.2f}" '
+                  f'width="{step * 0.65:.2f}" height="{height:.2f}" '
+                  f'rx="3" fill="#8B9DC3">'
+                  f'<title>{day["date"]}: {day["contributionCount"]} contributions</title>'
+                  '</rect>'
+              )
+
+          svg.append('<text x="25" y="238" font-size="12" fill="#8B949E">Last 30 days</text>')
+          svg.append('</g></svg>')
+
+          with open('dist/activity.svg', 'w') as f:
+              f.write(''.join(svg))
+          PY
+
+      - name: Publish Profile Assets
         uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
